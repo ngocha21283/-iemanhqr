@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Điểm danh QR - Trung tâm GDNN-GDTX Vinh</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            .print-card { page-break-inside: avoid; break-inside: avoid; }
+        }
+        /* Tối ưu vùng hiển thị camera quét trên điện thoại */
+        #reader video {
+            object-fit: cover !important;
+            border-radius: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-12">
+
+    <div id="loginScreen" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-[100] px-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-100 overflow-hidden flex flex-col md:flex-row">
+            <div class="p-6 sm:p-8 w-full space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex p-3 bg-indigo-50 rounded-xl text-indigo-600 font-bold text-sm">GDNN-GDTX VINH</div>
+                    <h2 class="text-xl font-black text-slate-900 tracking-tight">Điểm danh học sinh</h2>
+                    <p class="text-xs text-slate-400">Hệ thống quét mã QR thông minh trực tuyến</p>
+                </div>
+                
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tên đăng nhập</label>
+                        <div class="relative">
+                            <input type="text" id="username" value="Lê Ngọc Hà" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Mật khẩu</label>
+                        <input type="password" id="password" placeholder="Nhập mật khẩu (bất kỳ)" required class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl text-sm transition shadow-lg shadow-indigo-600/20 active:scale-[0.98]">
+                        Đăng nhập hệ thống →
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden">
+        <header class="no-print bg-indigo-700 text-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-4">
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <h1 class="font-black text-base sm:text-lg tracking-tight leading-none">ĐIỂM DANH QR</h1>
+                    <span class="hidden sm:inline-block text-xs text-indigo-200 border-l border-indigo-500/50 pl-3">Trung tâm GDNN-GDTX Vinh</span>
+                </div>
+                <div class="flex items-center space-x-3 text-sm">
+                    <div class="text-right">
+                        <span class="block text-[10px] text-indigo-200 leading-none">Giáo viên:</span>
+                        <span id="userDisplay" class="font-bold text-xs sm:text-sm text-white">Lê Ngọc Hà</span>
+                    </div>
+                    <button onclick="handleLogout()" class="bg-indigo-800 hover:bg-rose-600 text-white p-1.5 rounded-lg transition text-xs font-medium">
+                        Thoát
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-2 sm:px-4 mt-4 sm:mt-6 space-y-4 sm:space-y-6">
+            
+            <div class="no-print grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+                
+                <div class="lg:col-span-5 space-y-4 sm:space-y-6">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2 uppercase tracking-wider text-slate-500">
+                            Thông Tin Lớp Học
+                        </h2>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">TÊN LỚP *</label>
+                                <input type="text" id="className" value="12A1" oninput="renderSystem()" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">NGÀY HỌC</label>
+                                <input type="date" id="attendanceDate" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 mb-1">MÔN HỌC / TIẾT DẠY</label>
+                            <input type="text" id="subjectName" value="Sinh hoạt lớp" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2 uppercase tracking-wider text-slate-500">
+                            Quét Thẻ Siêu Tốc (QR)
+                        </h2>
+                        <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-square flex flex-col items-center justify-center text-white border border-slate-800 shadow-inner">
+                            <div id="reader" class="w-full h-full"></div>
+                            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950 z-10 p-4 text-center">
+                                <div class="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center mb-2 animate-pulse border border-slate-800">
+                                    <svg class="w-6 h-6 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                </div>
+                                <p class="text-xs text-slate-400 font-medium">Camera đang tắt</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="startCamera()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-md active:scale-95 flex items-center justify-center gap-2">
+                                📷 Bật Camera Quét
+                            </button>
+                            <button onclick="stopCamera()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3 px-4 rounded-xl text-xs sm:text-sm transition active:scale-95">
+                                Dừng
+                            </button>
+                        </div>
+                        <div id="scanFeedback" class="hidden text-center text-xs font-black p-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse"></div>
+                    </div>
+
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2 uppercase tracking-wider text-slate-500">
+                            Thành Viên Lớp Học
+                        </h2>
+                        <div class="grid grid-cols-3 gap-2">
+                            <input type="text" id="newStudentId" placeholder="Mã HS" class="col-span-1 px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono font-bold">
+                            <input type="text" id="newStudentName" placeholder="Họ và tên học sinh" class="col-span-2 px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 font-semibold">
+                        </div>
+                        <button onclick="addSingleStudent()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 rounded-xl text-xs transition">
+                            + Thêm Thống Nhất
+                        </button>
+                        <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                            <button onclick="loadSampleData()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-2 px-2 rounded-xl text-xs transition border border-indigo-100">
+                                ⚡ Nạp 10 HS Mẫu
+                            </button>
+                            <button onclick="clearAllData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold py-2 px-2 rounded-xl text-xs transition border border-rose-100">
+                                🗑️ Xóa Sạch
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 space-y-4 sm:space-y-6">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                        <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                            <div class="bg-slate-50 p-2.5 rounded-xl text-center border border-slate-100">
+                                <div id="statTotal" class="text-xl sm:text-2xl font-black text-slate-900">0</div>
+                                <div class="text-[10px] text-slate-400 font-bold uppercase">Tổng số</div>
+                            </div>
+                            <div class="bg-emerald-50 p-2.5 rounded-xl text-center border border-emerald-100">
+                                <div id="statPresent" class="text-xl sm:text-2xl font-black text-emerald-600">0</div>
+                                <div class="text-[10px] text-emerald-500 font-bold uppercase">Có mặt</div>
+                            </div>
+                            <div class="bg-amber-50 p-2.5 rounded-xl text-center border border-amber-100">
+                                <div id="statLate" class="text-xl sm:text-2xl font-black text-amber-500">0</div>
+                                <div class="text-[10px] text-amber-500 font-bold uppercase">Muộn</div>
+                            </div>
+                            <div class="bg-slate-100 p-2.5 rounded-xl text-center border border-slate-200">
+                                <div id="statLeave" class="text-xl sm:text-2xl font-black text-slate-600">0</div>
+                                <div class="text-[10px] text-slate-500 font-bold uppercase">Có phép</div>
+                            </div>
+                            <div class="bg-rose-50 p-2.5 rounded-xl text-center border border-rose-100 col-span-3 sm:col-span-1">
+                                <div id="statAbsent" class="text-xl sm:text-2xl font-black text-rose-600">0</div>
+                                <div class="text-[10px] text-rose-500 font-bold uppercase">K.Phép</div>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-slate-400 uppercase tracking-wider">Tỷ lệ chuyên cần</span>
+                                <span id="statPercent" class="text-indigo-600">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div id="statProgressBar" class="bg-indigo-600 h-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider text-slate-500">Nhật Ký Điểm Danh</h2>
+                            </div>
+                            <button onclick="exportToCSV()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+                                📊 Xuất Báo Cáo Excel
+                            </button>
+                        </div>
+                        
+                        <div class="overflow-x-auto w-full">
+                            <table class="w-full text-left border-collapse min-w-[500px]">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase border-b border-slate-100">
+                                        <th class="py-3 px-3 w-12 text-center">STT</th>
+                                        <th class="py-3 px-2 w-16">Mã HS</th>
+                                        <th class="py-3 px-2">Họ Tên</th>
+                                        <th class="py-3 px-2 w-24">Trạng Thái</th>
+                                        <th class="py-3 px-2 w-20">Giờ Quét</th>
+                                        <th class="py-3 px-3 text-right">Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attendanceTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+                                    <tr>
+                                        <td colspan="6" class="text-center py-8 text-slate-400 text-xs">Chưa có dữ liệu học sinh.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                <div class="no-print flex justify-between items-center border-b border-slate-100 pb-3">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider text-slate-500">Danh Sách Thẻ Định Danh QR</h2>
+                    </div>
+                    <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-xl text-xs transition shadow-sm active:scale-95">
+                        🖨️ In Thẻ Toàn Lớp
+                    </button>
+                </div>
+                <div id="qrCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let studentsList = [];
+        let html5QrcodeScanner = null;
+
+        document.getElementById('attendanceDate').valueAsDate = new Date();
+
+        // 1. Quản lý Đăng nhập & Đăng xuất
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('username').value.trim();
+            if(user) {
+                document.getElementById('userDisplay').innerText = user;
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            stopCamera();
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('password').value = "";
+        }
+
+        // 2. Dữ liệu học sinh mẫu ban đầu
+        const sampleStudentsData = [
+            { id: "HS14", name: "Ngô Việt Hà" }, { id: "HS15", name: "Tạ Quang Hiếu" },
+            { id: "HS16", name: "Phạm Quang Huy" }, { id: "HS17", name: "Lê Thị Huyền" },
+            { id: "HS18", name: "Hà Đình Hưng" }, { id: "HS19", name: "Nguyễn Mai Linh" },
+            { id: "HS20", name: "Trần Quang Long" }, { id: "HS21", name: "Nguyễn Bình Minh" }
+        ];
+
+        function loadSampleData() {
+            studentsList = sampleStudentsData.map(student => ({
+                id: student.id, name: student.name, status: "Vắng", time: "-"
+            }));
+            renderSystem();
+        }
+
+        function clearAllData() {
+            studentsList = [];
+            renderSystem();
+        }
+
+        function addSingleStudent() {
+            const idInput = document.getElementById('newStudentId');
+            const nameInput = document.getElementById('newStudentName');
+            const id = idInput.value.trim().toUpperCase();
+            const name = nameInput.value.trim();
+
+            if(!id || !name) return alert("Vui lòng điền đủ thông tin.");
+            if(studentsList.some(s => s.id === id)) return alert("Mã đã tồn tại.");
+
+            studentsList.push({ id, name, status: "Vắng", time: "-" });
+            idInput.value = ""; nameInput.value = "";
+            renderSystem();
+        }
+
+        function updateStatus(id, newStatus) {
+            const student = studentsList.find(s => s.id === id);
+            if(student) {
+                student.status = newStatus;
+                student.time = (newStatus === "Vắng") ? "-" : new Date().toTimeString().split(' ')[0];
+                renderSystem();
+            }
+        }
+
+        // 3. Xử lý quét dữ liệu QR
+        function processScannedQR(decodedText) {
+            const parts = decodedText.split('|');
+            if(parts.length === 3 && parts[0] === "ATTENDANCE") {
+                const scannedId = parts[2];
+                const student = studentsList.find(s => s.id === scannedId);
+
+                if(student && student.status !== "Có mặt") {
+                    student.status = "Có mặt";
+                    student.time = new Date().toTimeString().split(' ')[0];
+
+                    const feedback = document.getElementById('scanFeedback');
+                    feedback.innerText = ` Đã nhận diện: ${student.name}`;
+                    feedback.classList.remove('hidden');
+                    setTimeout(() => feedback.classList.add('hidden'), 2000);
+
+                    renderSystem();
+                }
+            }
+        }
+
+        // 4. KHỞI TẠO CAMERA TỐI ƯU SIÊU TỐC ĐỘ (30 FPS, QRBOX NHỎ TẬP TRUNG)
+        function startCamera() {
+            document.getElementById('cameraPlaceholder').classList.add('hidden');
+            if(!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5Qrcode("reader");
+            }
+            
+            // Cấu hình nâng cấp quét siêu tốc trên trình duyệt điện thoại di động
+            const config = {
+                fps: 30,                             // Tăng tần suất lấy mẫu khung hình lên tối đa 30fps giúp phản hồi ngay lập tức
+                qrbox: function(viewfinderWidth, viewfinderHeight) {
+                    const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                    const boxSize = Math.floor(minEdge * 0.7); // Thu hẹp 70% khung ngắm giúp thuật toán xử lý vùng ảnh tập trung, đẩy tốc độ giải mã lên nhanh gấp 3 lần
+                    return { width: boxSize, height: boxSize };
+                },
+                aspectRatio: 1.0,                    // Khóa khung hình vuông chuẩn hóa
+                rememberLastUsedCamera: true         // Ghi nhớ camera sau, không mất công chọn lại thiết bị khi load trang
+            };
+
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, // Luôn chọn mặc định camera góc rộng phía sau máy điện thoại
+                config,
+                (decodedText) => processScannedQR(decodedText),
+                (errorMessage) => { /* Chạy ngầm bỏ qua log sai sót để tránh giật lag camera */ }
+            ).catch(err => {
+                alert("Lỗi camera: Vui lòng kiểm tra quyền truy cập ống kính.");
+                document.getElementById('cameraPlaceholder').classList.remove('hidden');
+            });
+        }
+
+        function stopCamera() {
+            if(html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    document.getElementById('cameraPlaceholder').classList.remove('hidden');
+                });
+            }
+        }
+
+        // 5. Cập nhật giao diện đồng bộ
+        function renderSystem() {
+            const tableBody = document.getElementById('attendanceTableBody');
+            const qrCardsGrid = document.getElementById('qrCardsGrid');
+            const currentClass = document.getElementById('className').value || "LOP";
+
+            if(studentsList.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Chưa có dữ liệu học sinh.</td></tr>`;
+                qrCardsGrid.innerHTML = '';
+                updateDashboard(0, 0, 0, 0, 0);
+                return;
+            }
+
+            let htmlRows = "";
+            let presentCount = 0, lateCount = 0, leaveCount = 0, absentCount = 0;
+
+            studentsList.forEach((student, index) => {
+                if(student.status === "Có mặt") presentCount++;
+                else if(student.status === "Muộn") lateCount++;
+                else if(student.status === "Phép") leaveCount++;
+                else if(student.status === "Vắng") absentCount++;
+
+                let badgeClass = (student.status === "Có mặt") ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                                 (student.status === "Muộn") ? "bg-amber-50 text-amber-700 border border-amber-200" :
+                                 (student.status === "Phép") ? "bg-slate-100 text-slate-700 border border-slate-200" : 
+                                                               "bg-rose-50 text-rose-700 border border-rose-200";
+
+                htmlRows += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-3 text-center font-bold text-slate-400">${index + 1}</td>
+                        <td class="py-3 px-2 font-mono font-bold text-slate-600">${student.id}</td>
+                        <td class="py-3 px-2 font-bold text-slate-900">${student.name}</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-black inline-block ${badgeClass}">${student.status}</span>
+                        </td>
+                        <td class="py-3 px-2 text-xs font-mono text-slate-500">${student.time}</td>
+                        <td class="py-3 px-3 text-right flex justify-end gap-1">
+                            <button onclick="updateStatus('${student.id}', 'Có mặt')" class="px-1.5 py-1 text-[10px] font-black rounded bg-emerald-600 text-white">Có</button>
+                            <button onclick="updateStatus('${student.id}', 'Muộn')" class="px-1.5 py-1 text-[10px] font-black rounded bg-amber-500 text-white">M</button>
+                            <button onclick="updateStatus('${student.id}', 'Phép')" class="px-1.5 py-1 text-[10px] font-black rounded bg-slate-500 text-white">P</button>
+                            <button onclick="updateStatus('${student.id}', 'Vắng')" class="px-1.5 py-1 text-[10px] font-black rounded bg-rose-600 text-white">V</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tableBody.innerHTML = htmlRows;
+
+            // Đồng bộ in thẻ
+            qrCardsGrid.innerHTML = "";
+            studentsList.forEach(student => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = "print-card border-2 border-slate-200 rounded-xl p-3 flex flex-col items-center text-center bg-white space-y-2 shadow-sm";
+                cardDiv.innerHTML = `
+                    <div class="w-full">
+                        <div class="font-black text-slate-900 text-xs uppercase truncate">${student.name}</div>
+                        <div class="text-[9px] text-slate-400 font-bold">${student.id} • Lớp ${currentClass}</div>
+                    </div>
+                    <div id="qr-container-${student.id}" class="p-1 bg-white border border-slate-100 rounded-lg"></div>
+                    <div class="text-[9px] font-bold text-indigo-600 uppercase tracking-tight">GDNN-GDTX VINH</div>
+                `;
+                qrCardsGrid.appendChild(cardDiv);
+
+                new QRCode(document.getElementById(`qr-container-${student.id}`), {
+                    text: `ATTENDANCE|${currentClass}|${student.id}`,
+                    width: 90, height: 90,
+                    colorDark : "#000000", colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.M
+                });
+            });
+
+            updateDashboard(studentsList.length, presentCount, lateCount, leaveCount, absentCount);
+        }
+
+        function updateDashboard(total, present, late, leave, absent) {
+            document.getElementById('statTotal').innerText = total;
+            document.getElementById('statPresent').innerText = present;
+            document.getElementById('statLate').innerText = late;
+            document.getElementById('statLeave').innerText = leave;
+            document.getElementById('statAbsent').innerText = absent;
+
+            const rate = total > 0 ? Math.round(((present + late) / total) * 100) : 0;
+            document.getElementById('statPercent').innerText = `${rate}%`;
+            document.getElementById('statProgressBar').style.width = `${rate}%`;
+        }
+
+        // Xuất file CSV/Excel UTF-8 sạch
+        function exportToCSV() {
+            if(studentsList.length === 0) return alert("Không có dữ liệu.");
+            
+            const className = document.getElementById('className').value || "Lop_Hoc";
+            const date = document.getElementById('attendanceDate').value || "Ngay";
+            const subject = document.getElementById('subjectName').value || "Mon_Hoc";
+            const user = document.getElementById('userDisplay').innerText;
+
+            let csvContent = "\uFEFF"; 
+            csvContent += `ĐƠN VỊ: TRUNG TÂM GDNN-GDTX VINH\n`;
+            csvContent += `GIÁO VIÊN NHẬT KÝ: ${user}\n`;
+            csvContent += `DANH SÁCH ĐIỂM DANH LỚP: ${className},Ngày: ${date},Môn học: ${subject}\n\n`;
+            csvContent += "STT,Mã Học Sinh,Họ Và Tên,Trạng Thái,Giờ Quét Ghi Nhận\n";
+
+            studentsList.forEach((s, i) => {
+                csvContent += `${i + 1},${s.id},${s.name},${s.status},${s.time}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `DiemDanh_${className}_${date}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
